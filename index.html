@@ -68,8 +68,8 @@
 </section>
 <section id="stockBox" class="card stock-card" aria-label="Disponibilidad de lotes">
  <div class="stock-head"><div><h2>Stock de lotes Nordeste</h2><p class="muted small">Inventario actualizado con el estado de cada lote. Las reservas y ventas del CRM actualizan el stock automáticamente.</p></div><div class="stock-stats"><span class="stock-stat"><strong id="stockTotal">0</strong>Total</span><span class="stock-stat"><strong id="stockAvailable">0</strong>Disponibles</span><span class="stock-stat"><strong id="stockReserved">0</strong>Reservados</span><span class="stock-stat"><strong id="stockSold">0</strong>Vendidos</span></div></div>
- <div class="stock-filters"><select id="stockProject" aria-label="Barrio en stock"><option value="">Todos los barrios</option><option>La Corona</option><option>El Cortijo</option></select><select id="stockBlock" aria-label="Filtrar por manzana"><option value="">Todas las manzanas</option></select><select id="stockStatus" aria-label="Estado del lote"><option value="">Todos los estados</option><option>Disponible</option><option>Reservado</option><option>Vendido</option></select><select id="stockBonus" aria-label="Filtrar por bonificación"><option value="">Todas las bonificaciones</option><option value="special">Financiación especial</option><option value="none">Sin financiación especial</option></select><input id="stockSearch" placeholder="Buscar manzana o lote..." aria-label="Buscar lote"></div>
- <div class="stock-table"><table><thead><tr><th>Barrio</th><th>Manzana</th><th>Lote</th><th>Superficie</th><th>Tipo</th><th>Esquina</th><th>USD/m²</th><th>Precio lista USD</th><th>Financiado USD</th><th>Contado USD</th><th>Bonificación</th><th>Estado</th></tr></thead><tbody id="stockRows"></tbody></table></div>
+ <div class="stock-filters"><select id="stockProject" aria-label="Barrio en stock"><option value="">Todos los barrios</option><option>La Corona</option><option>El Cortijo</option></select><select id="stockBlock" aria-label="Filtrar por manzana"><option value="">Todas las manzanas</option></select><select id="stockStatus" aria-label="Estado del lote"><option value="">Todos los estados</option><option>Disponible</option><option>Reservado</option><option>Vendido</option></select><select id="stockBonus" aria-label="Filtrar por bonificación"><option value="">Todas las bonificaciones</option><option value="special">Financiación especial</option><option value="none">Sin financiación especial</option></select><select id="stockSoldBy" aria-label="Vendido por"><option value="">Vendido por: Todos</option><option>Aybar Propiedades</option><option>Martínez Castro</option><option>Stock VHA/VILUCO</option><option value="unclassified">Vendidos sin clasificar</option></select><input id="stockSearch" placeholder="Buscar manzana o lote..." aria-label="Buscar lote"></div>
+ <div class="stock-table"><table><thead><tr><th>Barrio</th><th>Manzana</th><th>Lote</th><th>Superficie</th><th>Tipo</th><th>Esquina</th><th>USD/m²</th><th>Precio lista USD</th><th>Financiado USD</th><th>Contado USD</th><th>Bonificación</th><th>Estado</th><th>Vendido por</th></tr></thead><tbody id="stockRows"></tbody></table></div>
  <div class="stock-actions"><button id="stockShowMore" type="button" class="hidden">Ver más lotes</button></div><p id="stockMessage" class="stock-note"></p>
 </section>
 <section class="kpis"><div><span>Leads</span><strong id="kLeads">0</strong></div><div><span>Entrevistas+</span><strong id="kInterviews">0</strong></div><div><span>Propuestas</span><strong id="kProposals">0</strong></div><div><span>Ventas</span><strong id="kSales">0</strong></div></section>
@@ -261,15 +261,31 @@ function updateStockBlockOptions(){
  $('stockBlock').innerHTML='<option value="">Todas las manzanas</option>'+blocks.map(block=>`<option value="${esc(block)}">Manzana ${esc(block)}</option>`).join('');
  $('stockBlock').value=blocks.includes(selected)?selected:'';
 }
+const saleChannels=['Aybar Propiedades','Martínez Castro','Stock VHA/VILUCO'];
+function renderSoldBy(l){
+ if(l.status!=='Vendido')return '—';
+ if(profile?.role!=='admin')return esc(l.sold_by||'Sin clasificar');
+ return `<select data-sold-by="${esc(l.id)}" aria-label="Vendido por: ${esc(l.project)} Mza. ${esc(l.block)} Lote ${esc(l.code)}"><option value="" disabled ${!l.sold_by?'selected':''}>Sin clasificar</option>${saleChannels.map(channel=>`<option value="${esc(channel)}" ${l.sold_by===channel?'selected':''}>${esc(channel)}</option>`).join('')}</select>`;
+}
+async function changeSoldBy(select){
+ const id=select.dataset.soldBy,channel=select.value;
+ if(profile?.role!=='admin'||!saleChannels.includes(channel)){renderStock();return}
+ select.disabled=true;
+ const {data,error}=await db.from('lots').update({sold_by:channel,updated_at:new Date().toISOString()}).eq('id',id).eq('status','Vendido').select('id,sold_by').single();
+ if(error||!data){alert('No se pudo guardar la inmobiliaria. Actualizá el stock e intentá nuevamente.');console.error(error);await loadLots();return}
+ const lot=lots.find(l=>l.id===id);if(lot)lot.sold_by=data.sold_by;
+ renderStock();
+}
 function renderStock(){
  const search=$('stockSearch').value.trim().toLocaleLowerCase('es-AR');
- const project=$('stockProject').value,block=$('stockBlock').value,status=$('stockStatus').value,bonus=$('stockBonus').value;
- const matching=lots.filter(l=>(!project||l.project===project)&&(!block||String(l.block)===block)&&(!status||l.status===status)&&(!bonus||(bonus==='special'?Boolean(l.bonus_note):!l.bonus_note))&&(!search||[l.project,l.block,l.code,l.lot_type].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(search)))).sort(stockSort);
+ const project=$('stockProject').value,block=$('stockBlock').value,status=$('stockStatus').value,bonus=$('stockBonus').value,soldBy=$('stockSoldBy').value;
+ const matching=lots.filter(l=>(!project||l.project===project)&&(!block||String(l.block)===block)&&(!status||l.status===status)&&(!bonus||(bonus==='special'?Boolean(l.bonus_note):!l.bonus_note))&&(!soldBy||(l.status==='Vendido'&&(soldBy==='unclassified'?!l.sold_by:l.sold_by===soldBy)))&&(!search||[l.project,l.block,l.code,l.lot_type].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(search)))).sort(stockSort);
  $('stockTotal').textContent=lots.length;
  $('stockAvailable').textContent=lots.filter(x=>x.status==='Disponible').length;
  $('stockReserved').textContent=lots.filter(x=>x.status==='Reservado').length;
  $('stockSold').textContent=lots.filter(x=>x.status==='Vendido').length;
- $('stockRows').innerHTML=matching.slice(0,stockDisplayLimit).map(l=>`<tr><td>${esc(l.project)}</td><td>${esc(l.block)}</td><td><strong>${esc(l.code)}</strong></td><td>${stockMoney(l.area_m2)} m²</td><td>${esc(l.lot_type||'—')}</td><td>${l.corner?'Sí':'No'}</td><td>${stockMoney(l.price_m2_usd)}</td><td>${stockMoney(l.list_price_usd)}</td><td>${stockMoney(l.financed_price_usd)}</td><td>${stockMoney(l.cash_price_usd)}</td><td>${l.bonus_note?`<span class="stock-bonus">${esc(l.bonus_note)}</span>`:'<span class="stock-bonus-none">—</span>'}</td><td><span class="stock-status ${l.status}">${esc(l.status)}</span></td></tr>`).join('')||'<tr><td colspan="12">No hay lotes para este filtro.</td></tr>';
+ $('stockRows').innerHTML=matching.slice(0,stockDisplayLimit).map(l=>`<tr><td>${esc(l.project)}</td><td>${esc(l.block)}</td><td><strong>${esc(l.code)}</strong></td><td>${stockMoney(l.area_m2)} m²</td><td>${esc(l.lot_type||'—')}</td><td>${l.corner?'Sí':'No'}</td><td>${stockMoney(l.price_m2_usd)}</td><td>${stockMoney(l.list_price_usd)}</td><td>${stockMoney(l.financed_price_usd)}</td><td>${stockMoney(l.cash_price_usd)}</td><td>${l.bonus_note?`<span class="stock-bonus">${esc(l.bonus_note)}</span>`:'<span class="stock-bonus-none">—</span>'}</td><td><span class="stock-status ${l.status}">${esc(l.status)}</span></td><td>${renderSoldBy(l)}</td></tr>`).join('')||'<tr><td colspan="13">No hay lotes para este filtro.</td></tr>';
+ $('stockRows').querySelectorAll('[data-sold-by]').forEach(select=>select.onchange=()=>changeSoldBy(select));
  $('stockShowMore').classList.toggle('hidden',matching.length<=stockDisplayLimit);
  $('stockMessage').textContent=matching.length+' lotes encontrados · datos iniciales del archivo de stock suministrado';
 }
@@ -334,6 +350,7 @@ $('stockProject').onchange=()=>{stockDisplayLimit=60;updateStockBlockOptions();r
 $('stockBlock').onchange=()=>{stockDisplayLimit=60;renderStock()};
 $('stockStatus').onchange=()=>{stockDisplayLimit=60;renderStock()};
 $('stockBonus').onchange=()=>{stockDisplayLimit=60;renderStock()};
+$('stockSoldBy').onchange=()=>{stockDisplayLimit=60;renderStock()};
 $('stockSearch').oninput=()=>{stockDisplayLimit=60;renderStock()};
 $('stockShowMore').onclick=()=>{stockDisplayLimit+=60;renderStock()};
 $('project').onchange=updateNewLotOptions;
