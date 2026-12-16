@@ -270,23 +270,39 @@ const stockStates=['Disponible','Reservado','Vendido'];
 function renderStockStatus(l){
  const badge=`<span class="stock-status ${esc(l.status)}">${esc(l.status)}</span>`;
  if(profile?.role!=='admin')return badge;
+ const picker=`<select class="stock-state-select" data-stock-status="${esc(l.id)}" aria-label="Estado: ${esc(l.project)} Mza. ${esc(l.block)} Lote ${esc(l.code)}">${stockStates.map(s=>`<option ${s===l.status?'selected':''}>${esc(s)}</option>`).join('')}</select>`;
  if(l.linked_client_id){
   const client=clients.find(c=>c.id===l.linked_client_id);
-  return badge+`<div class="stock-linked-lead"><button type="button" class="stock-lead-link" data-stock-lead="${esc(l.linked_client_id)}" title="Abrir seguimiento del cliente">${esc(client?.name||'Ver lead vinculado')}</button></div>`;
+  return picker+`<div class="stock-linked-lead"><button type="button" class="stock-lead-link" data-stock-lead="${esc(l.linked_client_id)}" title="Abrir seguimiento del cliente">${esc(client?.name||'Ver lead vinculado')}</button></div>`;
  }
- return `<select class="stock-state-select" data-stock-status="${esc(l.id)}" aria-label="Estado: ${esc(l.project)} Mza. ${esc(l.block)} Lote ${esc(l.code)}">${stockStates.map(s=>`<option ${s===l.status?'selected':''}>${esc(s)}</option>`).join('')}</select>`;
+ return picker;
 }
 async function changeStockStatus(select){
  const id=select.dataset.stockStatus,next=select.value,lot=lots.find(l=>l.id===id);
- if(!lot||profile?.role!=='admin'||lot.linked_client_id||!stockStates.includes(next)||next===lot.status){renderStock();return}
- const warning=lot.status==='Vendido'&&next!=='Vendido'?' Se quitará también el dato «Vendido por».':'';
- if(!confirm('¿Cambiar '+lot.project+' · Mza. '+lot.block+' · Lote '+lot.code+' de '+lot.status+' a '+next+'?'+warning)){renderStock();return}
+ if(!lot||profile?.role!=='admin'||!stockStates.includes(next)||next===lot.status){renderStock();return}
  select.disabled=true;
  try{
+  let warning=lot.status==='Vendido'&&next!=='Vendido'?' Se quitará también el dato «Vendido por».':'';
+  if(lot.linked_client_id){
+   const {data:c,error}=await db.from('clients').select('id,name,stage,lot_ids,lot_id').eq('id',lot.linked_client_id).single();
+   if(error||!c)throw error||new Error('No se encontró el lead asociado.');
+   const ids=[...new Set([...(c.lot_ids||[]),...(c.lot_id?[c.lot_id]:[])])];
+   if(next==='Vendido'&&ids.length>1){alert('La reserva incluye varios lotes. Registrá la venta desde Seguimiento para definir los lotes vendidos.');renderStock();return}
+   if(next==='Disponible'||(next==='Reservado'&&ids.length>1)){
+    warning+=' Se desvinculará el lote de '+c.name+'.'+(ids.length===1?' Al quedar sin lotes, el lead volverá a Propuesta.':' Los demás lotes conservarán su estado y vínculo.');
+   }else warning+=' La etapa del lead '+c.name+' cambiará a '+(next==='Vendido'?'Venta':'Reserva')+'.';
+   warning+=' Se registrará una nota de corrección administrativa.';
+  }
+  if(!confirm('¿Cambiar '+lot.project+' · Mza. '+lot.block+' · Lote '+lot.code+' de '+lot.status+' a '+next+'?'+warning)){renderStock();return}
+  if(lot.linked_client_id){
+   const {error}=await db.rpc('correct_linked_stock_status',{p_lot_id:id,p_client_id:lot.linked_client_id,p_old_status:lot.status,p_new_status:next});
+   if(error)throw error;
+   await loadClients();return;
+  }
   const {data,error}=await db.from('lots').update({status:next,updated_at:new Date().toISOString()}).eq('id',id).eq('status',lot.status).is('linked_client_id',null).select('id,status,sold_by,linked_client_id,updated_at').single();
   if(error||!data)throw error||new Error('El lote cambió o no está disponible para edición.');
   Object.assign(lot,data);renderStock();
- }catch(error){console.error(error);alert('No se pudo cambiar el estado. '+(error.message||'Actualizá la página y volvé a intentar.'));await loadLots()}
+ }catch(error){console.error(error);alert('No se pudo cambiar el estado. '+(error.message||'Actualizá la página y volvé a intentar.'));await loadClients()}
 }
 async function openStockLinkedLead(id){
  if(profile?.role!=='admin')return;
@@ -431,7 +447,7 @@ function updateEditLotOptions(c){
  }
 }
 function validateSelectedLots(stage,ids,current,previousStage=null){
- if(['Reserva','Venta'].includes(stage)&&ids.length===0&&stage!==previousStage)return 'Seleccioná al menos un lote para registrar la reserva o venta.';
+ if(['Reserva','Venta'].includes(stage)&&ids.length===0&&(stage!==previousStage||lots.some(l=>l.linked_client_id===current)))return 'Seleccioná al menos un lote para registrar la reserva o venta.';
  const chosen=ids.map(id=>lots.find(l=>l.id===id));
  if(chosen.some(l=>!l))return 'Uno de los lotes seleccionados no se encuentra en el inventario.';
  if(new Set(ids).size!==ids.length)return 'No se puede seleccionar el mismo lote dos veces.';
@@ -666,7 +682,16 @@ $('editOverlay').addEventListener('click',ev=>{if(ev.target===$('editOverlay'))c
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('editOverlay').classList.contains('hidden'))closeClientEditor()});
 $('editProject').onchange=()=>{const c=clients.find(x=>x.id===editingClientId);if(c)updateEditLotOptions(c)};
 $('editConfirmManagement').onchange=()=>{if(profile.role==='seller')$('editSave').disabled=!$('editConfirmManagement').checked};
-$('editForm').onsubmit=async ev=>{ev.preventDefault();const c=clients.find(x=>x.id===editingClientId);if(!c)return;const updatedName=$('editName').value.trim();if(!updatedName){$('editError').textContent='Ingresá el nombre del cliente.';return}const note=$('editNewNote').value.trim();const losing=$('editStage').value==='Perdido';const lossReason=$('editLostReason').value;if(losing&&!lossReason&&c.stage!=='Perdido'){$('editError').textContent='Seleccioná un motivo de pérdida antes de guardar.';return}if(profile.role==='seller'&&!$('editConfirmManagement').checked){$('editError').textContent='Debés marcar «Confirmo que realicé esta gestión» para guardar.';return}if(profile.role==='seller'&&!note){$('editError').textContent='Describí la gestión realizada en la nota para poder confirmarla.';return}const dateStr=new Date().toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'});const updatedNotes=note?[c.notes||'',`[${dateStr} · ${profile.full_name}] ${note}`].filter(Boolean).join('\n\n'):(c.notes||'');const lotIds=selectedLotIds('editLot');const lotError=validateSelectedLots($('editStage').value,lotIds,c.id,c.stage);if(lotError){$('editError').textContent=lotError;return}const selectedLot=lots.find(l=>l.id===lotIds[0]);const payload={name:updatedName,stage:$('editStage').value,lot_ids:lotIds,lot_id:lotIds[0]||null,project:selectedLot?.project||$('editProject').value,last_contact:note?localToday():($('editLastContact').value||null),next_follow_up:['Perdido','Venta'].includes($('editStage').value)?null:($('editNextFollow').value||null),lost_reason:losing?(lossReason||c.lost_reason||null):null,notes:updatedNotes};if(profile.role==='admin')payload.owner_id=$('editOwner').value||null;$('editSave').disabled=true;$('editError').textContent='';try{const {data,error}=await db.from('clients').update(payload).eq('id',c.id).select('id');if(error)throw error;if(!data?.length)throw new Error('No se pudo confirmar la actualización. Revisá los permisos del cliente.');closeClientEditor();await loadClients()}catch(error){console.error(error);$('editError').textContent='No se pudo guardar el seguimiento. '+(error.message||'')}finally{$('editSave').disabled=profile.role==='seller'&&!$('editConfirmManagement').checked}};
+$('editForm').onsubmit=async ev=>{ev.preventDefault();const c=clients.find(x=>x.id===editingClientId);if(!c)return;const updatedName=$('editName').value.trim();if(!updatedName){$('editError').textContent='Ingresá el nombre del cliente.';return}const note=$('editNewNote').value.trim();const losing=$('editStage').value==='Perdido';const lossReason=$('editLostReason').value;if(losing&&!lossReason&&c.stage!=='Perdido'){$('editError').textContent='Seleccioná un motivo de pérdida antes de guardar.';return}if(profile.role==='seller'&&!$('editConfirmManagement').checked){$('editError').textContent='Debés marcar «Confirmo que realicé esta gestión» para guardar.';return}if(profile.role==='seller'&&!note){$('editError').textContent='Describí la gestión realizada en la nota para poder confirmarla.';return}const dateStr=new Date().toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'});let updatedNotes=note?[c.notes||'',`[${dateStr} · ${profile.full_name}] ${note}`].filter(Boolean).join('\n\n'):(c.notes||'');const lotIds=selectedLotIds('editLot');const lotError=validateSelectedLots($('editStage').value,lotIds,c.id,c.stage);if(lotError){$('editError').textContent=lotError;return}const selectedLot=lots.find(l=>l.id===lotIds[0]);if(profile.role==='admin'){
+ const previous=lots.filter(l=>l.linked_client_id===c.id&&l.status==='Vendido');
+ const released=previous.filter(l=>!lotIds.includes(l.id)||!['Venta','Reserva'].includes($('editStage').value));
+ const downgraded=previous.filter(l=>lotIds.includes(l.id)&&$('editStage').value==='Reserva');
+ if(released.length||downgraded.length){
+  const changes=[released.length?'Liberar: '+released.map(l=>l.project+' '+l.code).join(', '):'',downgraded.length?'Volver a reservado: '+downgraded.map(l=>l.project+' '+l.code).join(', '):''].filter(Boolean).join('. ');
+  if(!confirm('Corrección administrativa: '+changes+'. ¿Confirmar?'))return;
+  updatedNotes=[updatedNotes,`[${dateStr} · ${profile.full_name}] Corrección administrativa de stock: ${changes}.`].filter(Boolean).join('\n\n');
+ }
+}const payload={name:updatedName,stage:$('editStage').value,lot_ids:lotIds,lot_id:lotIds[0]||null,project:selectedLot?.project||$('editProject').value,last_contact:note?localToday():($('editLastContact').value||null),next_follow_up:['Perdido','Venta'].includes($('editStage').value)?null:($('editNextFollow').value||null),lost_reason:losing?(lossReason||c.lost_reason||null):null,notes:updatedNotes};if(profile.role==='admin')payload.owner_id=$('editOwner').value||null;$('editSave').disabled=true;$('editError').textContent='';try{const {data,error}=await db.from('clients').update(payload).eq('id',c.id).select('id');if(error)throw error;if(!data?.length)throw new Error('No se pudo confirmar la actualización. Revisá los permisos del cliente.');closeClientEditor();await loadClients()}catch(error){console.error(error);$('editError').textContent='No se pudo guardar el seguimiento. '+(error.message||'')}finally{$('editSave').disabled=profile.role==='seller'&&!$('editConfirmManagement').checked}};
 
 
 async function loadSellerManagementEvents(){
