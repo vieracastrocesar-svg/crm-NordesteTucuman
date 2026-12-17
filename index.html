@@ -77,7 +77,7 @@
  </div>
 </section>
 </main>
-<main id="crm" class="hidden"><div class="crm-visibility-bar"><button id="toggleAllSections" type="button" aria-label="Ocultar todas las secciones">− Ocultar todas las secciones</button></div>
+<main id="crm" class="hidden"><div class="crm-visibility-bar"><span id="phoneExportStatus" class="muted small hidden" role="status" aria-live="polite"></span><button id="phoneExportExcel" class="hidden" type="button" disabled title="Descargar todos los teléfonos clasificados, sin filtros ni duplicados">Descargar base de teléfonos (Excel)</button><button id="toggleAllSections" type="button" aria-label="Ocultar todas las secciones">− Ocultar todas las secciones</button></div>
 <section id="monthlyReport" class="card report-card hidden" aria-label="Informe mensual de gestión comercial">
  <div class="report-head">
   <div><h2>Reporte mensual de gestión comercial</h2><p class="muted small">Cierre automático el día 5 a las 10:00. Consultá cualquier mes y descargá el resumen.</p></div>
@@ -280,8 +280,46 @@ async function loadSellerProfiles(){
   sel.innerHTML='<option value="">Seleccionar vendedor</option>'+
     sellerProfiles.map(s=>`<option value="${s.id}">${esc(s.full_name)}</option>`).join('');
 }
-async function openCRM(){$('authBox').classList.add('hidden');$('logout').classList.remove('hidden');if(!profile?.active){await db.auth.signOut();location.reload();return}if(profile.role==='marketing'){ $('who').textContent=profile.full_name+' · Marketing';await openMarketingPortal();return }$('crm').classList.remove('hidden');$('marketingPreview').classList.toggle('hidden',profile.role!=='admin');$('who').textContent=profile.full_name+' · '+(profile.role==='admin'?'Jefe Comercial':'Vendedor');if(profile.role==='admin'){$('monthlyReport').classList.remove('hidden');$('reportMonth').value=defaultReportMonth();$('adminBox').classList.remove('hidden');$('filterSeller').classList.remove('hidden');$('queueSeller').classList.remove('hidden');$('recoverySeller').classList.remove('hidden');$('ownerField').classList.remove('hidden');$('title').textContent='Clientes del equipo';$('subtitle').textContent='Vista gerencial completa, incluidos los registros sin asignar.';await loadSellerProfiles()}updateCrmGlobalToggle();await loadClients()}
+async function openCRM(){$('authBox').classList.add('hidden');$('logout').classList.remove('hidden');if(!profile?.active){await db.auth.signOut();location.reload();return}if(profile.role==='marketing'){ $('who').textContent=profile.full_name+' · Marketing';await openMarketingPortal();return }$('crm').classList.remove('hidden');$('marketingPreview').classList.toggle('hidden',profile.role!=='admin');$('who').textContent=profile.full_name+' · '+(profile.role==='admin'?'Jefe Comercial':'Vendedor');if(profile.role==='admin'){$('monthlyReport').classList.remove('hidden');$('reportMonth').value=defaultReportMonth();$('adminBox').classList.remove('hidden');$('filterSeller').classList.remove('hidden');$('queueSeller').classList.remove('hidden');$('recoverySeller').classList.remove('hidden');$('ownerField').classList.remove('hidden');$('title').textContent='Clientes del equipo';$('subtitle').textContent='Vista gerencial completa, incluidos los registros sin asignar.';await loadSellerProfiles();await refreshLeadPhoneExportAccess()}updateCrmGlobalToggle();await loadClients()}
 
+
+
+// Private phone export: visibility is determined by the server, which also verifies access on each download.
+let leadPhoneExportAllowed=false;
+async function refreshLeadPhoneExportAccess(){
+ const button=$('phoneExportExcel'),status=$('phoneExportStatus');
+ leadPhoneExportAllowed=false;
+ button.classList.add('hidden');button.disabled=true;status.classList.add('hidden');status.textContent='';
+ if(!profile?.active||profile.role!=='admin')return;
+ try{
+  const {data,error}=await db.rpc('can_export_lead_phones');
+  if(error)throw error;
+  if(data===true){leadPhoneExportAllowed=true;button.classList.remove('hidden');button.disabled=false;}
+ }catch(error){console.warn('No se pudo verificar el acceso a la descarga de teléfonos',error);}
+}
+async function exportLeadPhoneExcel(){
+ const button=$('phoneExportExcel'),status=$('phoneExportStatus');
+ if(!leadPhoneExportAllowed||!profile?.active||profile.role!=='admin'||button.disabled)return;
+ button.disabled=true;button.textContent='Preparando Excel…';status.classList.remove('hidden');status.classList.remove('err');status.textContent='Consultando la base actualizada…';
+ try{
+  const X=window.XLSX;if(!X)throw new Error('Biblioteca Excel no disponible');
+  const {data,error}=await db.rpc('export_lead_phones');if(error)throw error;
+  if(!Array.isArray(data?.poco_interesados)||!Array.isArray(data?.clientes_interes))throw new Error('Respuesta de exportación inválida');
+  const book=X.utils.book_new();
+  for(const [name,numbers] of [['Poco interesados',data.poco_interesados],['Cliente de interés',data.clientes_interes]]){
+   const sheet=X.utils.aoa_to_sheet([['Teléfono'],...numbers.map(phone=>[String(phone)])]);
+   sheet['!cols']=[{wch:24}];
+   for(let i=0;i<numbers.length;i++){const cell=sheet['A'+(i+2)];cell.t='s';cell.z='@';}
+   X.utils.book_append_sheet(book,sheet,name);
+  }
+  X.writeFile(book,'Nordeste_Base_telefonos_'+tucumanToday()+'.xlsx',{compression:true});
+  const a=data.poco_interesados.length,b=data.clientes_interes.length;
+  const issues=[data.sin_tel?data.sin_tel+' sin teléfono':null,data.sin_clasificar?data.sin_clasificar+' sin clasificar':null,data.duplicados?data.duplicados+' duplicados omitidos':null,data.cortos?data.cortos+' con menos de 10 dígitos (revisar)':null].filter(Boolean);
+  status.textContent='Descarga: '+a+' poco interesados, '+b+' clientes de interés'+(issues.length?' · '+issues.join(' · '):'')+'.';
+ }catch(error){console.error('Error en la descarga de teléfonos',error);status.classList.add('err');status.textContent='No se pudo descargar la base. Actualizá la página y volvé a intentar.';}
+ finally{button.textContent='Descargar base de teléfonos (Excel)';button.disabled=!leadPhoneExportAllowed;}
+}
+$('phoneExportExcel').onclick=exportLeadPhoneExcel;
 
 const marketingSources=['Meta','Web','Referido','Portal','Contacto propio','Evento','Visita empresa','Convenios corporativos','Digital - Orgánico','Digital - PPC Meta','Digital - Remarketing','Referido Vendedor','Otro','Sin datos'];
 let marketingData=null,marketingRequest=0;
