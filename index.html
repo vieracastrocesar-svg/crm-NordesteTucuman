@@ -43,6 +43,47 @@
 .crm-visibility-bar{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin:0 0 14px;flex-wrap:wrap}.crm-visibility-bar button{margin:0;background:#0c846a;font-size:13px;padding:9px 14px}.crm-panel-toolbar{display:flex;justify-content:flex-end;align-items:center;margin:-8px 0 8px;min-height:29px}.crm-panel-toolbar button{margin:0;padding:5px 10px;border:1px solid #ccdcd3;border-radius:8px;background:#f1f7f3;color:#225845;font-size:12px;font-weight:700}.crm-panel-toolbar button:hover{background:#e0efe5}.crm-panel-folded>.crm-panel-toolbar{margin:0;justify-content:flex-start}.crm-panel-folded>:not(.crm-panel-toolbar){display:none!important}.crm-panel-folded{min-height:0!important}.charts>.crm-panel-toolbar{grid-column:1/-1}.charts.crm-panel-folded{display:block;margin-bottom:16px;padding:12px 15px;border:1px solid #d9e0e8;border-radius:12px;background:#fff}.charts.crm-panel-folded>.crm-panel-toolbar{margin:0}.crm-panel-folded>.crm-panel-toolbar button{font-size:13px;padding:7px 10px}
 .lot-multiple{max-height:190px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:9px;padding:5px 9px;background:#fff}.lot-choice{display:flex;align-items:center;gap:9px;margin:0;padding:7px 5px;border-bottom:1px solid #eef1f3;font-size:12px;cursor:pointer;font-weight:400}.lot-choice:last-child{border-bottom:0}.lot-choice input{width:17px;height:17px;min-width:17px;padding:0;margin:0;accent-color:#0c846a}.lot-choice:has(input:checked){background:#ecf7f1;font-weight:700}.lot-multiple-empty{padding:12px;color:var(--muted);font-size:12px}.lot-pick-label{display:block;margin:11px 0 5px;font-size:13px;font-weight:700}
 .marketing-header-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.marketing-header-actions button{margin:0}.marketing-card{border-color:#a6caba;background:#fcfffd}.marketing-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.marketing-title p{margin:0}.marketing-tag{font-size:13px;font-weight:700;color:#0c846a}.marketing-filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:16px 0 10px}.marketing-filters label{margin:0 0 5px}.marketing-filters input,.marketing-filters select{width:auto;max-width:250px}.marketing-card .marketing-filters>button{width:auto;margin:0;background:#0c846a}.marketing-card .marketing-filters>button.secondary{background:#475569}.marketing-exports{display:flex;gap:8px;flex-wrap:wrap}.marketing-exports button{margin:0;background:#0c846a;font-size:13px}.marketing-exports button.secondary{background:#475569}.marketing-exports button:disabled{opacity:.45;cursor:not-allowed}.marketing-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.marketing-kpis>div{background:#fff;border:1px solid #dbe7df;border-radius:10px;padding:14px;min-width:0}.marketing-kpis small,.marketing-kpis span{display:block;color:#52665a;font-size:12px}.marketing-kpis strong{display:block;color:#086b56;font-size:27px;margin:5px 0}.marketing-note{border:1px solid #e8d5a6;background:#fff9e9;color:#6e5113;border-radius:8px;padding:10px;font-size:12px;margin:12px 0}.marketing-panel{background:#fff;border:1px solid #dbe7df;border-radius:12px;padding:15px;margin-top:12px;min-width:0}.marketing-panel h3{margin:0 0 6px;font-size:16px}.marketing-panel p{margin:4px 0 10px}.marketing-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.marketing-legend{display:flex;gap:15px;font-size:12px;margin:10px 0 15px}.marketing-legend span{display:flex;align-items:center;gap:5px}.marketing-legend i{display:inline-block;width:12px;height:12px;border-radius:3px}.marketing-scroll,.marketing-table{overflow:auto}.marketing-bars{display:flex;min-height:185px;gap:8px;align-items:stretch}.marketing-bar-day{flex:1;min-width:44px;text-align:center;font-size:10px;color:#52665a}.marketing-bar-track{position:relative;height:155px;border-bottom:1px solid #c9d8cf;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#e5ede8 calc(25% - 1px),#e5ede8 25%);display:flex;justify-content:center;align-items:end;gap:3px}.marketing-bar-col{position:relative;width:40%;max-width:22px;border-radius:3px 3px 0 0;background:#0c846a}.marketing-bar-col.managed{background:#8fbfaf}.marketing-bar-col b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);color:#245a49;font-size:10px;white-space:nowrap}.marketing-bar-day>span{display:block;margin-top:7px}.marketing-funnel-row{margin:12px 0}.marketing-funnel-label{display:flex;justify-content:space-between;gap:5px;font-size:13px;margin-bottom:5px}.marketing-funnel-track{height:14px;background:#edf4ef;border-radius:4px;overflow:hidden}.marketing-funnel-fill{height:100%;background:#0c846a;border-radius:4px}.marketing-table table{min-width:650px;width:100%}.marketing-table td,.marketing-table th{padding:8px;font-size:12px;white-space:nowrap}.marketing-table th{color:#225845;background:#edf5f0}.marketing-table{max-height:440px}.marketing-table thead th{position:sticky;top:0}.marketing-reason{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #edf0ed;padding:9px 0;font-size:13px}@media(max-width:800px){.marketing-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.marketing-grid{grid-template-columns:1fr}.marketing-kpis strong{font-size:22px}}
+
+/* Institutional login: layout is scoped to the existing authentication screen. */
+.auth-scene{display:none}
+body:has(#authBox:not(.hidden)){background:#234f3c;min-height:100vh;min-height:100svh;position:relative;isolation:isolate}
+body:has(#authBox:not(.hidden)) .auth-scene{display:grid;grid-template-rows:48% 52%;position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.auth-scene .auth-aerial,.auth-scene .auth-pool{background-size:cover;background-position:center;background-repeat:no-repeat}
+.auth-scene .auth-aerial{background-color:#657c56;background-image:url("assets/nordeste-login-aerial.webp")}
+.auth-scene .auth-pool{background-color:#287d8e;background-image:url("assets/nordeste-login-pool.webp")}
+.auth-scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,43,29,.10),rgba(7,41,30,.38))}
+body:has(#authBox:not(.hidden)) .wrap{min-height:100vh;min-height:100svh;max-width:none;display:flex;align-items:center;justify-content:flex-end;padding:36px clamp(28px,7vw,110px)}
+body:has(#authBox:not(.hidden)) .wrap>header{display:none}
+#authBox{width:min(100%,440px);max-width:440px;border:0;border-top:5px solid #086b35;border-radius:22px;background:#fff;padding:32px 38px 25px;box-shadow:0 24px 80px #09271f5c,0 4px 16px #0b241c24;color:#172d22}
+body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
+#authBox .auth-brand{display:block;width:166px;height:auto;margin:5px auto 15px}
+#authBox .auth-heading{font-size:24px;line-height:1.25;letter-spacing:-.65px;text-align:center;margin:0 0 7px;color:#172d22}
+#authBox .auth-subtitle{color:#66756d;text-align:center;font-size:14px;margin:0 0 24px}
+#authBox .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 23px;padding:4px;border-radius:10px;background:#f0f4f1;border:1px solid #e4ebe5}
+#authBox .tabs button{font-size:14px;background:transparent;color:#4e6055;border:0;border-radius:7px;padding:11px 7px;box-shadow:none;font-weight:600;margin:0}
+#authBox .tabs button.active{background:#fff;color:#086b35;box-shadow:0 1px 5px #143a2020}
+#authBox form label{font-size:13px;font-weight:700;color:#273b32;display:block;margin:0 0 7px}
+#authBox form input{height:48px;padding:13px 14px;font-size:14px;margin:0 0 18px;border:1px solid #d6dfd8;border-radius:9px;background:white;color:#172d22}
+#authBox form input::placeholder{color:#89968d;opacity:1}
+#authBox form button:not(.auth-link){display:block;width:100%;height:48px;margin:1px 0 15px;padding:10px 14px;border:0;border-radius:9px;background:#086b35;color:#fff;font-size:15px;font-weight:700}
+#authBox form button:not(.auth-link):hover{background:#075c2e}
+#authBox form button:disabled{opacity:.6;cursor:not-allowed}
+#authBox .auth-link{display:block;color:#086b35;text-decoration:none;font-size:14px;text-align:center;margin:0 auto;padding:3px;font-weight:600}
+#authBox .auth-link:hover{text-decoration:underline}
+#authBox :is(input,button):focus-visible{outline:2px solid #086b35;outline-offset:2px}
+#authBox h3{margin:0 0 8px;font-size:17px;color:#172d22}
+#authBox .form-note{color:#63716b;line-height:1.4;margin:0 0 16px}
+#authBox #authMsg{margin:16px 0 0;font-size:13px;line-height:1.4;min-height:0}
+#authBox #authMsg:empty{display:none}
+#authBox .auth-access-note{border-top:1px solid #edf0ee;margin:23px 0 0;padding-top:16px;color:#7d8a81;text-align:center;font-size:12px;line-height:1.4}
+@media(max-width:720px){
+ body:has(#authBox:not(.hidden)) .wrap{justify-content:center;padding:22px 16px}
+ #authBox{padding:26px 25px 23px;border-radius:18px}
+ #authBox .auth-brand{width:148px;margin-top:2px}
+ #authBox .auth-heading{font-size:22px}
+ .auth-scene .auth-aerial{background-position:48% center}
+ .auth-scene .auth-pool{background-position:33% center}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -50,16 +91,18 @@
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
+<div class="auth-scene" aria-hidden="true"><div class="auth-aerial"></div><div class="auth-pool"></div></div>
 <div class="wrap">
 <header><div><h1>CRM Comercial Nordeste</h1><p id="who">Gestión comercial online</p></div><div class="marketing-header-actions"><button id="marketingPreview" type="button" class="hidden">Vista Marketing</button><button id="marketingBack" type="button" class="secondary hidden">Volver al CRM</button><button id="logout" class="secondary hidden">Cerrar sesión</button></div></header>
 <section id="authBox" class="card auth">
-<h2>Acceso al CRM</h2><p class="muted">Uso exclusivo de usuarios autorizados.</p>
+<img class="auth-brand" src="assets/nordeste-login-logo.webp" alt="Nordeste Tucumán" width="500" height="319"><h2 class="auth-heading">CRM Comercial Nordeste</h2><p class="auth-subtitle">Acceso al CRM</p>
 <div class="tabs"><button id="tabLogin" class="active" type="button">Ingresar</button><button id="tabActivate" type="button">Activar acceso</button></div>
-<form id="loginForm"><label>Email</label><input id="loginEmail" type="email" autocomplete="username" required><label>Contraseña</label><input id="loginPass" type="password" autocomplete="current-password" required minlength="6"><button>Ingresar</button><button id="forgotLink" type="button" class="auth-link">¿Olvidaste tu contraseña?</button></form>
+<form id="loginForm"><label for="loginEmail">Correo electrónico</label><input id="loginEmail" type="email" autocomplete="username" placeholder="Ingresá tu correo" required><label for="loginPass">Contraseña</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Ingresá tu contraseña" required minlength="6"><button>Ingresar</button><button id="forgotLink" type="button" class="auth-link">¿Olvidaste tu contraseña?</button></form>
 <form id="forgotForm" class="hidden"><h3>Recuperar contraseña</h3><p class="form-note">Ingresá el correo registrado en el CRM. Recibirás un enlace para crear una nueva contraseña.</p><label for="forgotEmail">Correo electrónico</label><input id="forgotEmail" type="email" autocomplete="email" required><button type="submit" id="sendReset">Enviar enlace de recuperación</button><button type="button" class="auth-link" id="forgotBack">Volver a ingresar</button></form>
 <form id="newPasswordForm" class="hidden"><h3>Establecer nueva contraseña</h3><p class="form-note">El enlace de tu correo fue validado. Ingresá una contraseña nueva.</p><label for="resetPassword">Nueva contraseña</label><input id="resetPassword" type="password" autocomplete="new-password" minlength="8" required><label for="resetPasswordConfirm">Confirmar contraseña</label><input id="resetPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required><button type="submit" id="saveResetPassword">Guardar nueva contraseña</button></form>
 <form id="activateForm" class="hidden"><label>Email autorizado</label><input id="activateEmail" type="email" required><label>Elegí una contraseña</label><input id="activatePass" type="password" required minlength="6"><label>Repetí la contraseña</label><input id="activatePass2" type="password" required minlength="6"><button>Activar mi acceso</button><p class="muted small">Luego recibirás un correo para confirmar tu dirección.</p></form>
-<p id="authMsg" class="msg"></p>
+<p id="authMsg" class="msg" role="status" aria-live="polite"></p>
+<p class="auth-access-note">Uso exclusivo de usuarios autorizados</p>
 </section>
 <main id="marketingPortal" class="hidden" aria-label="Panel de Marketing">
 <section class="card marketing-card">
