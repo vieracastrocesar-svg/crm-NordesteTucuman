@@ -91,6 +91,8 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js"></script>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#0c846a">
+<link rel="icon" href="./assets/pwa-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/nordeste-login-logo.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nordeste CRM">
 <style>@media screen and (max-width:600px){.wrap{padding:12px}.layout>*{min-width:0}header{flex-wrap:wrap;gap:8px}header h1{font-size:22px}.card{padding:12px;min-width:0}input,select,textarea{font-size:16px}.actions input,.actions select{max-width:100%}.table{max-width:100%;overflow-x:auto}.marketing-header-actions{justify-content:flex-start}button{min-height:40px}dialog{max-width:calc(100vw - 16px)}}</style>
@@ -108,7 +110,7 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
 <body>
 <div class="auth-scene" aria-hidden="true"><div class="auth-aerial"></div><div class="auth-pool"></div></div>
 <div class="wrap">
-<header><div><h1>CRM Comercial Nordeste</h1><p id="who">Gestión comercial online</p></div><div class="marketing-header-actions"><button id="neLaunch" class="hidden">Agenda comercial</button><button id="marketingPreview" type="button" class="hidden">Vista Marketing</button><button id="marketingBack" type="button" class="secondary hidden">Volver al CRM</button><button id="logout" class="secondary hidden">Cerrar sesión</button></div></header>
+<header><div style="display:flex;align-items:center;gap:12px"><img src="assets/nordeste-login-logo.webp" alt="Nordeste" style="width:90px;height:auto;max-width:24vw"><div><h1>CRM Comercial Nordeste</h1><p id="who">Gestión comercial online</p></div></div><div class="marketing-header-actions"><button id="neLaunch" class="hidden">Agenda comercial</button><button id="marketingPreview" type="button" class="hidden">Vista Marketing</button><button id="marketingBack" type="button" class="secondary hidden">Volver al CRM</button><button id="logout" class="secondary hidden">Cerrar sesión</button></div></header>
 <section id="authBox" class="card auth">
 <img class="auth-brand" src="assets/nordeste-login-logo.webp" alt="Nordeste Tucumán" width="500" height="319"><h2 class="auth-heading">CRM Comercial Nordeste</h2><p class="auth-subtitle">Acceso al CRM</p>
 <div class="tabs"><button id="tabLogin" class="active" type="button">Ingresar</button><button id="tabActivate" type="button">Activar acceso</button></div>
