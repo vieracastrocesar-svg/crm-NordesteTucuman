@@ -89,6 +89,11 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
 <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js"></script>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0c846a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nordeste CRM">
+<style>@media screen and (max-width:600px){.wrap{padding:12px}.layout>*{min-width:0}header{flex-wrap:wrap;gap:8px}header h1{font-size:22px}.card{padding:12px;min-width:0}input,select,textarea{font-size:16px}.actions input,.actions select{max-width:100%}.table{max-width:100%;overflow-x:auto}.marketing-header-actions{justify-content:flex-start}button{min-height:40px}dialog{max-width:calc(100vw - 16px)}}</style>
 </head>
 <body>
 <div class="auth-scene" aria-hidden="true"><div class="auth-aerial"></div><div class="auth-pool"></div></div>
@@ -1156,4 +1161,5 @@ function draw(){
  return {ready,lead}
 })();
 </script>
+<script>if('serviceWorker' in navigator && window.isSecureContext){window.addEventListener('load',()=>navigator.serviceWorker.register('./pwa-sw.js').catch(console.warn));}</script>
 </body></html>
