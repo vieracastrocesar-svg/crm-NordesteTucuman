@@ -1,0 +1,4 @@
+// Network-only: never persist CRM pages, credentials or customer data.
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate' && new URL(e.request.url).origin===self.location.origin){e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>new Response('<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nordeste CRM</title><h1>Sin conexión</h1><p>Conectate a internet para acceder al CRM.</p><button onclick="location.reload()">Reintentar</button></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})));}});
