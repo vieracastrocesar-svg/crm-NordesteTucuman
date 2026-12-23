@@ -940,6 +940,64 @@ $('preHint').textContent=prior?'Ficha opcional para ventas ya registradas.':!sel
 }
 function reset(c){client=c;stage.value=c.stage||'Potencial';mode.value=c.financing_type||'';if(mode.selectedIndex<0)mode.value='';saved=null;form.replaceChildren();hint()}
 mode.onchange=()=>{hint();if(stage.value==='Venta'&&mode.value&&mode.value!=='Contado'&&ids().length)open()};stage.addEventListener('change',()=>{hint();if(stage.value==='Venta'&&client.stage!=='Venta'&&mode.value&&mode.value!=='Contado'&&ids().length)open()});
+
+function bcraLines(data){
+ const rows=data.now?.[0], out=[];
+ if(!data.now)out.push('Consulta actual no disponible. Reintentá.');
+ else if(!rows)out.push('Sin registros informados en la consulta actual.');
+ else{
+ const list=rows.entidades;
+ const money=n=>'$ '+(n*1000).toLocaleString('es-AR');
+ const max=Math.max(...list.map(e=>Number(e.situacion)));
+ out.push('Período '+rows.periodo+' · Total informado '+money(list.reduce((a,e)=>a+Number(e.monto),0))+' · Situación máxima '+max);
+ for(const e of list)out.push(e.entidad+' · '+money(Number(e.monto))+' · Situación '+e.situacion+' · Atraso (días): '+(e.diasAtrasoPago??'s/d')+(e.enRevision?' · En revisión':'')+(e.procesoJud?' · Proceso judicial':''));
+ }
+ out.push(!data.history?'Historial no disponible':!data.history.length?'Sin registros históricos':'Historial · Hasta 24 meses · Situación máxima por período');
+ for(const r of data.history||[])out.push(r.periodo+' · '+Math.max(...r.entidades.map(e=>Number(e.situacion))));
+ return out;
+}
+function bcraPanel(){
+ if(!writable)return;
+ const panel=document.createElement('section');
+ panel.innerHTML='<h3>BCRA · Consulta opcional</h3><small>Solo informativa. No condiciona reservas ni ventas. El informe se incluye en el PDF si lo descargás antes de cerrar la ficha. No queda guardado en el CRM.</small>';
+ form.querySelector('.pg').after(panel);
+ panel.oninput=e=>e.stopPropagation();
+ for(const title of ['Titular','Cónyuge o pareja']){
+ const part=document.createElement('div');
+ part.innerHTML='<label>'+title+' · CUIL/CUIT <input inputmode="numeric" placeholder="11 dígitos"></label><label><input style="width:auto" type="checkbox"> Esta persona autorizó consultar al BCRA e incluir el informe en el PDF interno.</label><button type="button">Consultar de nuevo</button><div role="status" style="white-space:pre-line;padding:8px;overflow-wrap:anywhere"></div>';
+ panel.append(part);
+ const [field,consent]=part.querySelectorAll('input'),out=part.lastElementChild;
+ const digits=s=>s.replace(/[.\s-]/g,'');
+ let seq=0,timer;
+ function refresh(){
+ const token=++seq,id=digits(field.value);
+ clearTimeout(timer);out.textContent='';out.style.background='';out.removeAttribute('data-bcra');
+ if(!consent.checked)return;
+ const check=(11-[5,4,3,2,7,6,5,4,3,2].reduce((a,w,i)=>a+w*Number(id[i]),0)%11)%11;
+ if(!/^\d{11}$/.test(id)||check!==Number(id[10])){out.textContent='Revisá el CUIL/CUIT.';return}
+ const doc=digits(val('dni'));
+ if(title==='Titular'&&doc&&doc!==id&&doc.padStart(8,'0')!==id.slice(2,10)){out.textContent='El documento del titular no coincide.';return}
+ out.textContent='Consultando… Podés continuar.';
+ timer=setTimeout(async()=>{
+ try{
+ const {data,error}=await db.functions.invoke('ne-bcra',{body:{cid:client.id,id,consent:true}});
+ if(token!==seq||!part.isConnected)return;
+ if(error||!data)throw Error();
+ const lines=bcraLines(data);
+ const level=Math.max(...(data.now?.[0]?.entidades||[]).map(e=>Number(e.situacion)));
+ out.style.background=([null,'#d9f5df','#fff3b0','#ffdfb2','#ffd6d6','#ffd6d6'][level]||'#eee');
+ out.textContent=[title+' · '+id+' · '+new Date().toLocaleString('es-AR'),...lines].join('\n');
+ out.dataset.bcra='1';
+ }catch{if(token===seq)out.textContent='Consulta no disponible. Podés continuar o reintentar.'}
+ },450)
+ }
+ field.oninput=consent.onchange=part.querySelector('button').onclick=refresh;
+ if(title==='Titular'){
+ const sync=()=>{const doc=digits(val('dni'));field.value=doc.length===11?doc:'';refresh()};
+ $('pf_dni').oninput=sync;sync()
+ }else $('pf_pareja').oninput=()=>{consent.checked=false;refresh()};
+ }
+}
 function draw(){
 form.replaceChildren();
 for(const [title,...items] of sections){
@@ -953,7 +1011,7 @@ else if(t==='money'){e.type='number';e.min=k==='cuota'?'0.01':'0';e.step='0.01';
 else{if(t!=='textarea')e.type=t;e.maxLength=k==='nota'?650:110}
 e.id='pf_'+k;e.value=saved?.datos[k]??'';label.append(e);grid.append(label)
 }}
-const sum=document.createElement('div');sum.id='preSum';form.append(sum);read();dirty=false;
+const sum=document.createElement('div');sum.id='preSum';form.append(sum);read();dirty=false;bcraPanel();
 $('preInfo').textContent=info()+'\nModalidad: '+(mode.value||'Sin definir');
 $('preDraft').hidden=!writable||!!saved?.completa;$('preDone').hidden=!writable;$('prePdf').disabled=!saved;
 msg(!writable?'Solo lectura':saved?.completa?'Ficha completa':saved?'Borrador guardado':'Ficha nueva');
@@ -1011,6 +1069,8 @@ pdf.setTextColor(head?'#007034':'#182e26');pdf.text(lines,18,y);y+=lines.length*
 }
 page();line(info(s.unidades));line('Modalidad: '+(s.modalidad||'Sin definir'));
 sections.forEach(([title,...items],i)=>{if(i===2)page();line((i+1)+'   '+title,true);for(const item of items){let [k,l,t]=item.split('|');if(k in d)line(l+': '+(d[k]?(t==='money'?Number(d[k]).toLocaleString('es-AR'):d[k]):'—'))}if(i===4)line(summary(d),true)});
+const reports=form.querySelectorAll('[data-bcra]');
+if(reports.length){page();line('BCRA · Informe opcional sin efecto sobre la reserva o venta',true);for(const report of reports)for(const row of report.textContent.split('\n'))line(row)}
 pdf.save('Precalificacion_Nordeste.pdf')
 }catch(e){msg('No se pudo generar el PDF. '+e.message)}finally{busy=false}};
 return {reset,mode,open};
