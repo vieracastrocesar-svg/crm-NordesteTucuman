@@ -156,14 +156,14 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
 <section class="kpis"><div><span>Leads</span><strong id="kLeads">0</strong></div><div><span>Entrevistas+</span><strong id="kInterviews">0</strong></div><div><span>Propuestas</span><strong id="kProposals">0</strong></div><div><span>Ventas</span><strong id="kSales">0</strong></div></section>
 
 <section class="card queue-card" aria-label="Bandeja de leads sin gestión">
- <div class="queue-head"><div><h2>Leads nuevos y sin seguimiento</h2><p class="muted small">Pendientes de gestión verificada por la vendedora o sin una próxima fecha programada. Organizados por día de ingreso.</p></div><div class="queue-stats"><div class="queue-count"><strong id="queueFirstCount">0</strong>sin gestión verificada</div><div class="queue-count"><strong id="queueDateCount">0</strong>sin próximo seguimiento</div></div></div>
+ <div class="queue-head"><div><h2>Leads nuevos y sin seguimiento</h2><p class="muted small">Pendientes de gestión verificada o sin una próxima fecha programada. Organizados por día de ingreso.</p></div><div class="queue-stats"><div class="queue-count"><strong id="queueFirstCount">0</strong>sin gestión verificada</div><div class="queue-count"><strong id="queueDateCount">0</strong>sin próximo seguimiento</div></div></div>
  <div class="queue-controls">
-  <select id="queueType" aria-label="Tipo de pendiente"><option value="first">Sin gestión de vendedora</option><option value="date">Sin próximo seguimiento</option><option value="all">Todos los pendientes</option></select>
+  <select id="queueType" aria-label="Tipo de pendiente"><option value="first">Sin gestión verificada</option><option value="date">Sin próximo seguimiento</option><option value="all">Todos los pendientes</option></select>
   <input id="queueDay" type="date" aria-label="Filtrar por fecha de ingreso" title="Fecha de ingreso del lead">
   <button type="button" id="queueToday" class="secondary">Ingresados hoy</button><button type="button" id="queueAllDays" class="secondary">Todos los días</button>
   <select id="queueSeller" class="hidden" aria-label="Filtrar pendientes por vendedor"><option value="">Todos los vendedores</option></select>
  </div>
- <p class="follow-note">Las fechas y notas cargadas por el jefe comercial no se consideran gestión de la vendedora. Una gestión se acredita al guardar una nota desde la cuenta de la vendedora.</p><div id="queueResults" aria-live="polite"></div>
+ <p class="follow-note">Se acredita la nota de quien tiene asignado el lead o de César. Programá la próxima fecha para que el lead salga de pendientes.</p><div id="queueResults" aria-live="polite"></div>
 </section>
 <section class="card recovery-card" aria-label="Leads perdidos recuperables">
 <div class="recovery-header"><div><h2>Leads perdidos / Recuperación</h2><p class="muted small">Los clientes perdidos siguen disponibles para retomar la gestión y volver a una etapa activa.</p></div><div class="recovery-number"><b id="recoveryCount">0</b> perdidos</div></div>
@@ -204,7 +204,7 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
  <form id="editForm"><div id="editOwnerField" class="hidden"><label for="editOwner">Asignar / cambiar vendedor</label><select id="editOwner"><option value="">Sin asignar</option></select><p class="follow-note">Solo el administrador puede asignar o cambiar el responsable comercial.</p></div><label for="editStage">Etapa comercial</label><select id="editStage"><option>Potencial</option><option>Contactado</option><option>Entrevista agendada</option><option>Primera entrevista</option><option>Propuesta</option><option>Reserva</option><option>Venta</option><option>Perdido</option></select><label for="editCampaignOrigin">Campaña de origen</label><select id="editCampaignOrigin"><option value="">Sin clasificar</option><option>Campaña meta mes en curso</option><option>Orgánico</option><option>Post</option><option>Campaña WhatsApp</option><option>Mensaje Instagram</option><option>Mensaje Facebook</option></select><label for="editProject">Barrio del lote</label><select id="editProject"><option value="Sin datos">Seleccioná un barrio</option><option value="El Cortijo">El Cortijo</option><option value="La Corona">La Corona</option><option value="Otro">Otro / Sin stock</option></select><span class="lot-pick-label" id="editLotLabel">Lotes asociados a la operación (selección múltiple)</span><div id="editLot" class="lot-multiple" role="group" aria-labelledby="editLotLabel"></div><p id="editLotHint" class="lot-hint">Para reservar o vender, seleccioná uno o más lotes disponibles.</p><label for="editName">Nombre del cliente</label><input id="editName" type="text" required maxlength="200" autocomplete="name"><label for="editLastContact">Fecha del último contacto</label><input id="editLastContact" type="date">
  <label for="editNextFollow">Próxima fecha de seguimiento</label><input id="editNextFollow" type="date">
  <div id="editLostReasonField" class="hidden"><label for="editLostReason">Motivo de pérdida (obligatorio)</label><select id="editLostReason"><option value="">Seleccionar motivo de pérdida</option><option value="No responde consultas">No responde consultas</option><option value="No esta interesado">No esta interesado</option><option value="Busca en ZONA OESTE">Busca en ZONA OESTE</option><option value="No posee capital para anticipo 40%">No posee capital para anticipo 40%</option><option value="No posee capital para anticipo 10%">No posee capital para anticipo 10%</option></select><p class="follow-note">Al marcar Perdido se finalizan los seguimientos pendientes. El lead queda disponible en Recuperación.</p></div><label>Notas anteriores</label><div id="editHistory" class="note-history"></div>
- <label for="editNewNote">Agregar nota de gestión</label><p class="follow-note">Para acreditar una gestión de la vendedora, debe registrar una nota desde su propia cuenta. Cambiar únicamente fechas no acredita una gestión.</p><textarea id="editNewNote" placeholder="Ej.: Se contactó por WhatsApp; solicita presupuesto..."></textarea><label id="editConfirmBox" class="gestion-confirm hidden" for="editConfirmManagement"><input type="checkbox" id="editConfirmManagement"><span><strong>Confirmo que realicé esta gestión</strong><small>Obligatorio para guardar el seguimiento como vendedora. Debés dejar una nota de la gestión realizada.</small></span></label>
+ <label for="editNewNote">Agregar nota de gestión</label><p class="follow-note">La nota de quien tiene asignado el lead o de César acredita la gestión. Cambiar únicamente fechas no acredita una gestión.</p><textarea id="editNewNote" placeholder="Ej.: Se contactó por WhatsApp; solicita presupuesto..."></textarea><label id="editConfirmBox" class="gestion-confirm hidden" for="editConfirmManagement"><input type="checkbox" id="editConfirmManagement"><span><strong>Confirmo que realicé esta gestión</strong><small>Obligatorio para guardar el seguimiento como vendedora. Debés dejar una nota de la gestión realizada.</small></span></label>
  <p id="editError" class="msg err" role="alert"></p><div class="editor-actions"><button type="button" id="editCancel" class="secondary">Cancelar</button><button type="submit" id="editSave">Guardar seguimiento</button></div></form>
  </section>
 </div>
@@ -834,7 +834,7 @@ function followState(c){
  if(c.stage==='Venta')return {code:'none',text:'Vendido · sin seguimiento'};
  const due=(c.next_follow_up||'').slice(0,10);
  if(!due)return {code:'none',text:'Sin fecha'};
- const verified=verifiedSellerEvent(c);if(verified&&eventLocalDate(verified)>=due)return {code:'green',text:'Gestión de vendedora registrada'};
+ const verified=verifiedSellerEvent(c);if(verified&&eventLocalDate(verified)>=due)return {code:'green',text:'Gestión registrada'};
  const days=Math.round((Date.parse(due+'T00:00:00Z')-Date.parse(localToday()+'T00:00:00Z'))/86400000);
  if(days<=-2)return {code:'red',text:'Vencido '+Math.abs(days)+' días'};
  if(days===-1)return {code:'yellow',text:'Atrasado 1 día'};
@@ -1117,7 +1117,7 @@ async function loadSellerManagementEvents(){
  }catch(err){console.error('No se pudieron cargar las gestiones verificadas',err);}
 }
 function verifiedSellerEvent(c){
- return (sellerEventsByClient.get(c.id)||[]).find(e=>e.seller_id===c.owner_id)||null;
+ return (sellerEventsByClient.get(c.id)||[]).find(e=>e.seller_id===c.owner_id||e.seller_id==='df1a83a6-d3d6-406d-8ae1-7ab110fffb87')||null;
 }
 function eventLocalDate(event){
  return event?new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Argentina/Tucuman'}).format(new Date(event.recorded_at)):'';
@@ -1126,7 +1126,7 @@ function managementBadge(c){
  if(!sellerEventsLoaded)return '<span class="queue-tag">No se pudo verificar</span>';
  if(!c.owner_id)return '<span class="queue-tag">Sin vendedor asignado</span>';
  const event=verifiedSellerEvent(c);
- return event?'<span class="queue-tag needs-date">Gestión vendedora: '+esc(new Date(event.recorded_at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Argentina/Tucuman'}))+'</span>':'<span class="queue-tag">Sin gestión verificada de vendedora</span>';
+ return event?'<span class="queue-tag needs-date">Gestión verificada: '+esc(new Date(event.recorded_at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Argentina/Tucuman'}))+'</span>':'<span class="queue-tag">Sin gestión verificada</span>';
 }
 
 function queueKind(c){
@@ -1154,7 +1154,7 @@ function renderQueue(){
  matches.sort((a,b)=>queueDate(b).localeCompare(queueDate(a))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
  const byDate=new Map();
  matches.forEach(c=>{const date=queueDate(c)||'sin-fecha';if(!byDate.has(date))byDate.set(date,[]);byDate.get(date).push(c)});
- $('queueResults').innerHTML=matches.length?Array.from(byDate.entries()).map(([date,items])=>`<div class="queue-day"><div class="queue-day-header"><span>${esc(prettyQueueDate(date))}</span><span>${items.length} lead${items.length!==1?'s':''}</span></div>${items.map(c=>`<div class="queue-lead"><div class="queue-lead-details"><strong>${esc(c.name)}</strong><div class="queue-meta">${esc(c.phone||'Sin teléfono')} · ${esc(c.project||'Sin proyecto')} · ${esc(c.profiles?.full_name||c.legacy_owner_name||'Sin asignar')}</div><div style="margin-top:5px">${managementBadge(c)}</div></div><span class="queue-tag ${queueKind(c)==='date'?'needs-date':''}">${queueKind(c)==='first'?'Sin gestión de vendedora':'Sin próxima fecha'}</span><button type="button" class="queue-button" data-queue-edit="${esc(c.id)}">Registrar gestión</button></div>`).join('')}</div>`).join(''):'<div class="queue-empty">No hay leads pendientes para esta selección.</div>';
+ $('queueResults').innerHTML=matches.length?Array.from(byDate.entries()).map(([date,items])=>`<div class="queue-day"><div class="queue-day-header"><span>${esc(prettyQueueDate(date))}</span><span>${items.length} lead${items.length!==1?'s':''}</span></div>${items.map(c=>`<div class="queue-lead"><div class="queue-lead-details"><strong>${esc(c.name)}</strong><div class="queue-meta">${esc(c.phone||'Sin teléfono')} · ${esc(c.project||'Sin proyecto')} · ${esc(c.profiles?.full_name||c.legacy_owner_name||'Sin asignar')}</div><div style="margin-top:5px">${managementBadge(c)}</div></div><span class="queue-tag ${queueKind(c)==='date'?'needs-date':''}">${queueKind(c)==='first'?'Sin gestión verificada':'Sin próxima fecha'}</span><button type="button" class="queue-button" data-queue-edit="${esc(c.id)}">Registrar gestión</button></div>`).join('')}</div>`).join(''):'<div class="queue-empty">No hay leads pendientes para esta selección.</div>';
  document.querySelectorAll('[data-queue-edit]').forEach(btn=>btn.onclick=()=>openClientEditor(btn.dataset.queueEdit));
 }
 
