@@ -138,6 +138,28 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
 </section>
 </main>
 <main id="crm" class="hidden"><div class="crm-visibility-bar"><span id="phoneExportStatus" class="muted small hidden" role="status" aria-live="polite"></span><button id="phoneExportExcel" class="hidden" type="button" disabled title="Descargar todos los teléfonos clasificados, sin filtros ni duplicados">Descargar base de teléfonos (Excel)</button><button id="toggleAllSections" type="button" aria-label="Ocultar todas las secciones">− Ocultar todas las secciones</button></div>
+<section id="contactAgenda" class="card" aria-label="Agenda de seguimientos">
+  <style>
+  #contactAgenda .ca-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:14px 0}
+  #contactAgenda .ca-controls>*{width:auto;min-width:0;margin:0}
+  #contactAgenda .ca-cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+  #contactAgenda .ca-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+  #contactAgenda .ca-grid button{background:#fff;border:1px solid #dbe7df;color:#125340;height:62px;padding:3px;min-width:0;margin:0}
+  #contactAgenda .ca-grid button.ca-selected{background:#086b56;color:white;border-color:#086b56}
+  #contactAgenda .ca-grid button.ca-today{outline:2px solid #b0c8b9;outline-offset:-2px}
+  #contactAgenda .ca-grid small{display:block;font-size:11px;white-space:nowrap}
+  #contactAgenda .ca-card{border:1px solid #dbe7df;border-radius:10px;padding:12px;margin:8px 0;border-left:4px solid #287d57}
+  #contactAgenda .ca-card.ca-red{border-left-color:#c84a43}#contactAgenda .ca-card.ca-yellow{border-left-color:#d29c35}
+  #contactAgenda .ca-card button{width:auto;margin-top:8px}
+  #contactAgenda #caStats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  #contactAgenda #caStats span{border-radius:10px;background:#edf5f0;padding:10px 12px;color:#145340}
+  #contactAgenda #caStats strong{font-size:20px;margin-right:4px}
+  @media(max-width:780px){#contactAgenda .ca-cols{grid-template-columns:1fr}#contactAgenda .ca-grid button{height:53px;font-size:13px}#contactAgenda .ca-grid small{font-size:10px}}
+  </style>
+  <h2>Agenda de seguimientos</h2><p class="muted small">Próximos contactos de la cartera. Se actualiza automáticamente al guardar el seguimiento, cambiar su fecha o reasignar el lead. No incluye visitas ni firmas de escribanía.</p>
+  <div class="ca-controls"><button type="button" id="caPrev" class="secondary" aria-label="Mes anterior">‹</button><label for="caMonth">Mes<input id="caMonth" type="month"></label><button type="button" id="caNext" class="secondary" aria-label="Mes siguiente">›</button><button type="button" id="caToday">Hoy</button><label id="caOwnerLabel" class="hidden" for="caOwner">Responsable<select id="caOwner"></select></label><button type="button" id="caOverdue" class="secondary" aria-pressed="false">Ver vencidos</button></div>
+  <div id="caStats"></div><div class="ca-cols"><div class="card"><div id="caGrid" class="ca-grid" aria-label="Calendario mensual"></div></div><div><h3 id="caTitle"></h3><div id="caList"></div></div></div>
+</section>
 <section id="monthlyReport" class="card report-card hidden" aria-label="Informe mensual de gestión comercial">
  <div class="report-head">
   <div><h2>Reporte mensual de gestión comercial</h2><p class="muted small">Cierre automático el día 5 a las 10:00. Consultá cualquier mes y descargá el resumen.</p></div>
@@ -681,7 +703,7 @@ if(profile?.role==='admin'){
   if(sellers.includes(current)) sel.value=current;
    const q=$('queueSeller'), selected=q.value;q.innerHTML='<option value="">Todos los vendedores</option>'+sellers.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');if(sellers.includes(selected))q.value=selected;const rec=$('recoverySeller'),rv=rec.value;rec.innerHTML='<option value="">Todos los vendedores</option>'+sellers.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');if(sellers.includes(rv))rec.value=rv;
 }
-const currentStage=$('filterStage').value;$('filterStage').innerHTML='<option value="">Todas las etapas</option>'+['Potencial','Contactado','Entrevista agendada','Primera entrevista','Propuesta','Reserva','Venta','Perdido'].map(s=>`<option value="${s}">${s}</option>`).join('');$('filterStage').value=currentStage;render();if(profile?.role==='admin')loadMonthlyReport()}
+const currentStage=$('filterStage').value;$('filterStage').innerHTML='<option value="">Todas las etapas</option>'+['Potencial','Contactado','Entrevista agendada','Primera entrevista','Propuesta','Reserva','Venta','Perdido'].map(s=>`<option value="${s}">${s}</option>`).join('');$('filterStage').value=currentStage;render();followAgenda.refreshIfOpen();if(profile?.role==='admin')loadMonthlyReport()}
 
 let currentReport=null,reportFetchSequence=0;
 function defaultReportMonth(){
@@ -1346,6 +1368,75 @@ function draw(){
 </script>
 <script>if('serviceWorker' in navigator && window.isSecureContext){window.addEventListener('load',()=>navigator.serviceWorker.register('./pwa-sw.js').catch(console.warn));}</script>
 <script>
+const followAgenda=(()=>{
+ let day='',month='',owner='',overdue=false,initialized=false;
+ const closed=new Set(['Venta','Perdido','Cerrado']);
+ const due=c=>(c.next_follow_up||'').slice(0,10);
+ const today=()=>tucumanToday();
+ const dayFmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'America/Argentina/Tucuman'});
+ const ownerName=c=>c.owner_id===user?.id?profile?.full_name||'Mi agenda':c.profiles?.full_name||c.legacy_owner_name||'Sin asignar';
+ // Existing RLS protects the client data; enforce the narrower seller assignment again before rendering.
+ function scoped(rows,role,uid,selected){
+  if(!uid||!['admin','seller'].includes(role))return [];
+  return rows.filter(c=>!closed.has(c.stage)&&/^\d{4}-\d{2}-\d{2}$/.test(due(c))
+    &&(role==='seller'?c.owner_id===uid:selected==='all'?true:selected==='unassigned'?!c.owner_id:c.owner_id===selected));
+ }
+ function visible(){return !$('contactAgenda').classList.contains('crm-nav-hidden')&&!$('crm').classList.contains('hidden')}
+ function ownerOptions(){
+  if(profile?.role!=='admin'){$('caOwnerLabel').classList.add('hidden');return}
+  $('caOwnerLabel').classList.remove('hidden');
+  const names=new Map([[user.id,profile.full_name||'Mi agenda']]);
+  sellerProfiles.forEach(p=>names.set(p.id,p.full_name));
+  clients.forEach(c=>{if(c.owner_id&&!names.has(c.owner_id))names.set(c.owner_id,ownerName(c))});
+  const sel=$('caOwner');sel.replaceChildren(new Option('Mi agenda',user.id),new Option('Todos los vendedores','all'),new Option('Sin asignar','unassigned'));
+  [...names].filter(([id])=>id!==user.id).sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([id,name])=>sel.add(new Option(name,id)));
+  if(![...sel.options].some(o=>o.value===owner))owner=user.id;
+  sel.value=owner;
+ }
+ function refresh(){
+  if(!profile?.active||!['admin','seller'].includes(profile.role)||!user)return;
+  ownerOptions();$('caMonth').value=month;$('caOverdue').setAttribute('aria-pressed',String(overdue));$('caOverdue').textContent=overdue?'Volver al día':'Ver vencidos';
+  const all=scoped(clients,profile.role,user.id,owner),days=new Map(),now=today();
+  const past=all.filter(c=>due(c)<now&&followState(c).code!=='green').sort((a,b)=>due(a).localeCompare(due(b))||a.name.localeCompare(b.name,'es'));
+  for(const c of all){const k=due(c);if(!days.has(k))days.set(k,[]);days.get(k).push(c)}
+  const monthCount=all.filter(c=>due(c).startsWith(month+'-')).length;
+  $('caStats').innerHTML='<span><strong>'+monthCount+'</strong> programados este mes</span><span><strong>'+((days.get(now)||[]).length)+'</strong> para hoy</span><span><strong>'+past.length+'</strong> vencidos</span>';
+  const grid=$('caGrid');grid.replaceChildren();
+  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(label=>{const el=document.createElement('b');el.textContent=label;grid.append(el)});
+  const [y,m]=month.split('-').map(Number),offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,count=new Date(Date.UTC(y,m,0)).getUTCDate();
+  for(let i=0;i<offset;i++)grid.append(document.createElement('span'));
+  for(let n=1;n<=count;n++){
+   const date=month+'-'+String(n).padStart(2,'0'),num=(days.get(date)||[]).length,b=document.createElement('button');
+   b.type='button';b.className=(date===day&&!overdue?'ca-selected ':'')+(date===now?'ca-today':'');b.textContent=String(n);
+   b.setAttribute('aria-label',dayFmt(date)+': '+num+' seguimientos');b.setAttribute('aria-pressed',String(date===day&&!overdue));
+   if(num){const count=document.createElement('small');count.textContent=num+' lead'+(num===1?'':'s');b.append(count)}
+   b.onclick=()=>{day=date;overdue=false;refresh()};grid.append(b)
+  }
+  $('caTitle').textContent=overdue?'Seguimientos vencidos':dayFmt(day);
+  const list=$('caList');list.replaceChildren();
+  const rows=overdue?past:(days.get(day)||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
+  if(!rows.length){const p=document.createElement('p');p.className='muted';p.textContent=overdue?'No hay seguimientos vencidos.':'No hay seguimientos programados para este día.';list.append(p);return}
+  rows.forEach(c=>{
+   const state=followState(c),card=document.createElement('article');card.className='ca-card ca-'+state.code;
+   const h=document.createElement('strong');h.textContent=c.name||'Cliente sin nombre';
+   const info=document.createElement('div');info.className='small';info.textContent=[overdue?dayFmt(due(c)):'',c.stage,ownerName(c),state.text].filter(Boolean).join(' · ');
+   const b=document.createElement('button');b.type='button';b.textContent='Abrir seguimiento';
+   b.onclick=()=>{if(scoped(clients,profile.role,user.id,owner).some(x=>x.id===c.id))openClientEditor(c.id)};
+   card.append(h,info,b);list.append(card)
+  });
+ }
+ function move(step){const [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+step,1)).toISOString().slice(0,7);day=month+'-01';overdue=false;refresh()}
+ function open(){if(!initialized){initialized=true;day=today();month=day.slice(0,7);owner=user?.id||''}refresh()}
+ $('caPrev').onclick=()=>move(-1);$('caNext').onclick=()=>move(1);
+ $('caToday').onclick=()=>{day=today();month=day.slice(0,7);overdue=false;refresh()};
+ $('caMonth').onchange=()=>{if(/^\d{4}-\d{2}$/.test($('caMonth').value)){month=$('caMonth').value;day=month+'-01';overdue=false;refresh()}};
+ $('caOwner').onchange=()=>{owner=$('caOwner').value;refresh()};
+ $('caOverdue').onclick=()=>{overdue=!overdue;refresh()};
+ return {open,refreshIfOpen(){if(initialized&&visible())refresh()},scoped};
+})();
+</script>
+
+<script>
 (function(){
 const root=document.getElementById('crm');
 const layout=root.querySelector('.layout'), newClient=document.getElementById('clientForm').closest('section.card'), clientList=document.getElementById('title').closest('section.card'), team=document.getElementById('adminBox'), right=clientList.parentElement;
@@ -1357,6 +1448,7 @@ const sections=[
 ['queue','Gestiones pendientes','◷',[root.querySelector('.queue-card')]],
 ['stock','Stock de lotes','▦',[document.getElementById('stockBox')]],
 ['agenda','Agenda comercial','▣',[],document.getElementById('neLaunch')],
+['contacts','Agenda de seguimientos','◷',[document.getElementById('contactAgenda')]],
 ['lost','Leads perdidos','↻',[root.querySelector('.recovery-card')]],
 ['charts','Gráficos comerciales','▤',[document.getElementById('dailyLeadsBox'),root.querySelector('.charts')]],
 ['team','Resumen del equipo','♙',[layout,right,team]],
@@ -1369,7 +1461,7 @@ const grid=document.getElementById('crmNavGrid'),back=document.getElementById('c
 let active=null;
 function allowed(s){return s[4]?!s[4].classList.contains('hidden'):!s[3].some(el=>el.classList.contains('hidden'))}
 function draw(){grid.replaceChildren();sections.filter(allowed).forEach(s=>{const btn=document.createElement('button');btn.type='button';const symbol=document.createElement('span');symbol.textContent=s[2];symbol.setAttribute('aria-hidden','true');btn.append(symbol,document.createTextNode(s[1]));btn.onclick=()=>{if(s[4]){s[4].click();return}show(s)};grid.append(btn)})}
-function show(s){active=s||null;managed.forEach(el=>el.classList.toggle('crm-nav-hidden',!s||!s[3].includes(el)));if(s){crmPanels.filter(p=>s[3].includes(p.section)).forEach(p=>setCrmPanelCollapsed(p,false))}grid.classList.toggle('hidden',!!s);back.classList.toggle('hidden',!s);title.textContent=s?s[1]:'Menú comercial';if(!s)draw();window.scrollTo(0,0)}
+function show(s){active=s||null;managed.forEach(el=>el.classList.toggle('crm-nav-hidden',!s||!s[3].includes(el)));if(s){crmPanels.filter(p=>s[3].includes(p.section)).forEach(p=>setCrmPanelCollapsed(p,false))}grid.classList.toggle('hidden',!!s);back.classList.toggle('hidden',!s);title.textContent=s?s[1]:'Menú comercial';if(!s)draw();if(s?.[0]==='contacts')followAgenda.open();window.scrollTo(0,0)}
 back.onclick=()=>show(null);
 new MutationObserver(()=>{if(!active)draw()}).observe(document.getElementById('monthlyReport'),{attributes:true,attributeFilter:['class']});
 for(const el of [team,document.getElementById('neLaunch'),document.getElementById('marketingPreview')])new MutationObserver(()=>{if(!active)draw()}).observe(el,{attributes:true,attributeFilter:['class']});
