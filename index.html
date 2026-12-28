@@ -335,7 +335,10 @@ async function loadSellerProfiles(){
   if(profile?.role!=='admin') return;
   const {data,error}=await db.from('profiles').select('id,full_name,role,active').eq('role','seller').eq('active',true).order('full_name');
   if(error){console.error('No se pudieron cargar vendedores',error);return}
-  sellerProfiles=data||[];
+  sellerProfiles=[...(data||[])];
+  if(profile.active && profile.id==='df1a83a6-d3d6-406d-8ae1-7ab110fffb87' && !sellerProfiles.some(p=>p.id===profile.id)){
+    sellerProfiles.push({id:profile.id,full_name:profile.full_name});
+  }
   const sel=$('ownerSelect');
   sel.innerHTML='<option value="">Seleccionar vendedor</option>'+
     sellerProfiles.map(s=>`<option value="${s.id}">${esc(s.full_name)}</option>`).join('');
