@@ -151,13 +151,18 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
   #contactAgenda .ca-card{border:1px solid #dbe7df;border-radius:10px;padding:12px;margin:8px 0;border-left:4px solid #287d57}
   #contactAgenda .ca-card.ca-red{border-left-color:#c84a43}#contactAgenda .ca-card.ca-yellow{border-left-color:#d29c35}
   #contactAgenda .ca-card button{width:auto;margin-top:8px}
+  .lead-priority-field{background:#fff8e5!important;border-color:#d8b75d!important}
+  .lead-priority-field strong{color:#734c00}
+  #contactAgenda .ca-priority{background:#fff8e5;box-shadow:0 0 0 1px #e0b64b inset}
+  #contactAgenda .ca-priority-tag{display:inline-block;margin-left:8px;background:#f5ce63;color:#503600;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:700;vertical-align:middle}
+  #contactAgenda .ca-grid .ca-star{color:#855600;font-weight:700}#contactAgenda .ca-grid .ca-selected .ca-star{color:#fff1ab}
   #contactAgenda #caStats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
   #contactAgenda #caStats span{border-radius:10px;background:#edf5f0;padding:10px 12px;color:#145340}
   #contactAgenda #caStats strong{font-size:20px;margin-right:4px}
   @media(max-width:780px){#contactAgenda .ca-cols{grid-template-columns:1fr}#contactAgenda .ca-grid button{height:53px;font-size:13px}#contactAgenda .ca-grid small{font-size:10px}}
   </style>
   <h2>Agenda de seguimientos</h2><p class="muted small">Próximos contactos de la cartera. Se actualiza automáticamente al guardar el seguimiento, cambiar su fecha o reasignar el lead. No incluye visitas ni firmas de escribanía.</p>
-  <div class="ca-controls"><button type="button" id="caPrev" class="secondary" aria-label="Mes anterior">‹</button><label for="caMonth">Mes<input id="caMonth" type="month"></label><button type="button" id="caNext" class="secondary" aria-label="Mes siguiente">›</button><button type="button" id="caToday">Hoy</button><label id="caOwnerLabel" class="hidden" for="caOwner">Responsable<select id="caOwner"></select></label><button type="button" id="caOverdue" class="secondary" aria-pressed="false">Ver vencidos</button></div>
+  <div class="ca-controls"><button type="button" id="caPrev" class="secondary" aria-label="Mes anterior">‹</button><label for="caMonth">Mes<input id="caMonth" type="month"></label><button type="button" id="caNext" class="secondary" aria-label="Mes siguiente">›</button><button type="button" id="caToday">Hoy</button><label id="caOwnerLabel" class="hidden" for="caOwner">Responsable<select id="caOwner"></select></label><button type="button" id="caOverdue" class="secondary" aria-pressed="false">Ver vencidos</button><button type="button" id="caPriorityOnly" class="secondary" aria-pressed="false">★ Solo prioritarios</button></div>
   <div id="caStats"></div><div class="ca-cols"><div class="card"><div id="caGrid" class="ca-grid" aria-label="Calendario mensual"></div></div><div><h3 id="caTitle"></h3><div id="caList"></div></div></div>
 </section>
 <section id="monthlyReport" class="card report-card hidden" aria-label="Informe mensual de gestión comercial">
@@ -224,7 +229,7 @@ body:has(#authBox:not(.hidden)) #authBox{margin:0;flex-shrink:0}
 <div id="editOverlay" class="editor-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editHeading">
  <section class="editor"><h2 id="editHeading">Seguimiento del cliente</h2><button type="button" id="neLead">Agendar actividad</button><p id="editClientName" class="muted"></p>
  <form id="editForm"><div id="editOwnerField" class="hidden"><label for="editOwner">Asignar / cambiar vendedor</label><select id="editOwner"><option value="">Sin asignar</option></select><p class="follow-note">Solo el administrador puede asignar o cambiar el responsable comercial.</p></div><label for="editStage">Etapa comercial</label><select id="editStage"><option>Potencial</option><option>Contactado</option><option>Entrevista agendada</option><option>Primera entrevista</option><option>Propuesta</option><option>Reserva</option><option>Venta</option><option>Perdido</option></select><label for="editCampaignOrigin">Campaña de origen</label><select id="editCampaignOrigin"><option value="">Sin clasificar</option><option>Campaña meta mes en curso</option><option>Orgánico</option><option>Post</option><option>Campaña WhatsApp</option><option>Mensaje Instagram</option><option>Mensaje Facebook</option></select><label for="editProject">Barrio del lote</label><select id="editProject"><option value="Sin datos">Seleccioná un barrio</option><option value="El Cortijo">El Cortijo</option><option value="La Corona">La Corona</option><option value="Otro">Otro / Sin stock</option></select><span class="lot-pick-label" id="editLotLabel">Lotes asociados a la operación (selección múltiple)</span><div id="editLot" class="lot-multiple" role="group" aria-labelledby="editLotLabel"></div><p id="editLotHint" class="lot-hint">Para reservar o vender, seleccioná uno o más lotes disponibles.</p><label for="editName">Nombre del cliente</label><input id="editName" type="text" required maxlength="200" autocomplete="name"><label for="editLastContact">Fecha del último contacto</label><input id="editLastContact" type="date">
- <label for="editNextFollow">Próxima fecha de seguimiento</label><input id="editNextFollow" type="date">
+ <label for="editNextFollow">Próxima fecha de seguimiento</label><input id="editNextFollow" type="date"><label class="gestion-confirm lead-priority-field" for="editPriority"><input type="checkbox" id="editPriority"><span><strong>★ Lead prioritario</strong><small>Aparecerá destacado y primero entre los contactos del día. Podés quitar la prioridad cuando lo necesites.</small></span></label>
  <div id="editLostReasonField" class="hidden"><label for="editLostReason">Motivo de pérdida (obligatorio)</label><select id="editLostReason"><option value="">Seleccionar motivo de pérdida</option><option value="No responde consultas">No responde consultas</option><option value="No esta interesado">No esta interesado</option><option value="Busca en ZONA OESTE">Busca en ZONA OESTE</option><option value="No posee capital para anticipo 40%">No posee capital para anticipo 40%</option><option value="No posee capital para anticipo 10%">No posee capital para anticipo 10%</option></select><p class="follow-note">Al marcar Perdido se finalizan los seguimientos pendientes. El lead queda disponible en Recuperación.</p></div><label>Notas anteriores</label><div id="editHistory" class="note-history"></div>
  <label for="editNewNote">Agregar nota de gestión</label><p class="follow-note">Para acreditar una gestión de la vendedora, debe registrar una nota desde su propia cuenta. Cambiar únicamente fechas no acredita una gestión.</p><textarea id="editNewNote" placeholder="Ej.: Se contactó por WhatsApp; solicita presupuesto..."></textarea><label id="editConfirmBox" class="gestion-confirm hidden" for="editConfirmManagement"><input type="checkbox" id="editConfirmManagement"><span><strong>Confirmo que realicé esta gestión</strong><small>Obligatorio para guardar el seguimiento como vendedora. Debés dejar una nota de la gestión realizada.</small></span></label>
  <p id="editError" class="msg err" role="alert"></p><div class="editor-actions"><button type="button" id="editCancel" class="secondary">Cancelar</button><button type="submit" id="editSave">Guardar seguimiento</button></div></form>
@@ -1100,7 +1105,7 @@ pdf.save('Precalificacion_Nordeste.pdf')
 }catch(e){msg('No se pudo generar el PDF. '+e.message)}finally{busy=false}};
 return {reset,mode,open};
 })();
-function openClientEditor(id){const c=clients.find(x=>x.id===id);if(!c)return;agendaNE.lead(c);editingClientId=id;preficha.reset(c);$('editClientName').textContent=c.name;if(profile.role==='admin'){const owner=$('editOwner');const candidates=sellerProfiles.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('');const existing=c.owner_id&&!sellerProfiles.some(p=>p.id===c.owner_id)?`<option value="${esc(c.owner_id)}">${esc(c.profiles?.full_name||'Responsable anterior')}</option>`:'';owner.innerHTML='<option value="">Sin asignar</option>'+candidates+existing;owner.value=c.owner_id||'';$('editOwnerField').classList.remove('hidden')}else $('editOwnerField').classList.add('hidden');$('editStage').value=c.stage||'Potencial';$('editCampaignOrigin').value=c.campaign_origin||'';$('editLostReason').value=reasonsForLoss.includes(c.lost_reason)?c.lost_reason:'';updateLostReasonFields();const linkedLot=lots.find(l=>(c.lot_ids||[]).includes(l.id)||l.id===c.lot_id);$('editProject').value=linkedLot?.project||(['El Cortijo','La Corona','Otro'].includes(c.project)?c.project:'Sin datos');$('editLot').innerHTML='';updateEditLotOptions(c);$('editName').value=c.name||'';$('editLastContact').value=c.last_contact||'';$('editNextFollow').value=c.next_follow_up||'';$('editHistory').textContent=c.notes||'Sin notas registradas';$('editNewNote').value='';$('editConfirmManagement').checked=false;$('editConfirmBox').classList.toggle('hidden',profile.role!=='seller');$('editSave').disabled=profile.role==='seller';$('editError').textContent='';$('editOverlay').classList.remove('hidden');$('editNewNote').focus()}
+function openClientEditor(id){const c=clients.find(x=>x.id===id);if(!c)return;agendaNE.lead(c);editingClientId=id;preficha.reset(c);$('editClientName').textContent=c.name;if(profile.role==='admin'){const owner=$('editOwner');const candidates=sellerProfiles.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)}</option>`).join('');const existing=c.owner_id&&!sellerProfiles.some(p=>p.id===c.owner_id)?`<option value="${esc(c.owner_id)}">${esc(c.profiles?.full_name||'Responsable anterior')}</option>`:'';owner.innerHTML='<option value="">Sin asignar</option>'+candidates+existing;owner.value=c.owner_id||'';$('editOwnerField').classList.remove('hidden')}else $('editOwnerField').classList.add('hidden');$('editStage').value=c.stage||'Potencial';$('editCampaignOrigin').value=c.campaign_origin||'';$('editLostReason').value=reasonsForLoss.includes(c.lost_reason)?c.lost_reason:'';updateLostReasonFields();const linkedLot=lots.find(l=>(c.lot_ids||[]).includes(l.id)||l.id===c.lot_id);$('editProject').value=linkedLot?.project||(['El Cortijo','La Corona','Otro'].includes(c.project)?c.project:'Sin datos');$('editLot').innerHTML='';updateEditLotOptions(c);$('editName').value=c.name||'';$('editLastContact').value=c.last_contact||'';$('editNextFollow').value=c.next_follow_up||'';$('editPriority').checked=c.is_priority===true;$('editHistory').textContent=c.notes||'Sin notas registradas';$('editNewNote').value='';$('editConfirmManagement').checked=false;$('editConfirmBox').classList.toggle('hidden',profile.role!=='seller');$('editSave').disabled=profile.role==='seller';$('editError').textContent='';$('editOverlay').classList.remove('hidden');$('editNewNote').focus()}
 function closeClientEditor(){$('editOverlay').classList.add('hidden');editingClientId=null}
 $('editCancel').onclick=closeClientEditor;
 $('editOverlay').addEventListener('click',ev=>{if(ev.target===$('editOverlay'))closeClientEditor()});
@@ -1116,7 +1121,7 @@ $('editForm').onsubmit=async ev=>{ev.preventDefault();const c=clients.find(x=>x.
   if(!confirm('Corrección administrativa: '+changes+'. ¿Confirmar?'))return;
   updatedNotes=[updatedNotes,`[${dateStr} · ${profile.full_name}] Corrección administrativa de stock: ${changes}.`].filter(Boolean).join('\n\n');
  }
-}const payload={name:updatedName,campaign_origin:$('editCampaignOrigin').value||null,stage:$('editStage').value,lot_ids:lotIds,lot_id:lotIds[0]||null,project:selectedLot?.project||$('editProject').value,last_contact:note?localToday():($('editLastContact').value||null),next_follow_up:['Perdido','Venta'].includes($('editStage').value)?null:($('editNextFollow').value||null),lost_reason:losing?(lossReason||c.lost_reason||null):null,notes:updatedNotes};if(preficha.mode.value!==(c.financing_type||'')&&(['Reserva','Venta'].includes(payload.stage))&&!(c.stage==='Venta'&&!preficha.mode.value))payload.financing_type=preficha.mode.value;if(profile.role==='admin')payload.owner_id=$('editOwner').value||null;$('editSave').disabled=true;$('editError').textContent='';try{const {data,error}=await db.from('clients').update(payload).eq('id',c.id).select('id');if(error)throw error;if(!data?.length)throw new Error('No se pudo confirmar la actualización. Revisá los permisos del cliente.');closeClientEditor();await loadClients()}catch(error){if(error.message?.includes('Completá la ficha'))preficha.open();console.error(error);$('editError').textContent='No se pudo guardar el seguimiento. '+(error.message||'')}finally{$('editSave').disabled=profile.role==='seller'&&!$('editConfirmManagement').checked}};
+}const payload={name:updatedName,campaign_origin:$('editCampaignOrigin').value||null,stage:$('editStage').value,lot_ids:lotIds,lot_id:lotIds[0]||null,project:selectedLot?.project||$('editProject').value,last_contact:note?localToday():($('editLastContact').value||null),next_follow_up:['Perdido','Venta'].includes($('editStage').value)?null:($('editNextFollow').value||null),lost_reason:losing?(lossReason||c.lost_reason||null):null,notes:updatedNotes};if($('editPriority').checked!==(c.is_priority===true))payload.is_priority=$('editPriority').checked;if(preficha.mode.value!==(c.financing_type||'')&&(['Reserva','Venta'].includes(payload.stage))&&!(c.stage==='Venta'&&!preficha.mode.value))payload.financing_type=preficha.mode.value;if(profile.role==='admin')payload.owner_id=$('editOwner').value||null;$('editSave').disabled=true;$('editError').textContent='';try{const {data,error}=await db.from('clients').update(payload).eq('id',c.id).select('id');if(error)throw error;if(!data?.length)throw new Error('No se pudo confirmar la actualización. Revisá los permisos del cliente.');closeClientEditor();await loadClients()}catch(error){if(error.message?.includes('Completá la ficha'))preficha.open();console.error(error);$('editError').textContent='No se pudo guardar el seguimiento. '+(error.message||'')}finally{$('editSave').disabled=profile.role==='seller'&&!$('editConfirmManagement').checked}};
 
 
 async function loadSellerManagementEvents(){
@@ -1369,7 +1374,9 @@ function draw(){
 <script>if('serviceWorker' in navigator && window.isSecureContext){window.addEventListener('load',()=>navigator.serviceWorker.register('./pwa-sw.js').catch(console.warn));}</script>
 <script>
 const followAgenda=(()=>{
- let day='',month='',owner='',overdue=false,initialized=false;
+ let day='',month='',owner='',overdue=false,initialized=false,priorityOnly=false;
+ const priority=c=>c.is_priority===true;
+ const priorityFirst=(a,b)=>Number(priority(b))-Number(priority(a));
  const closed=new Set(['Venta','Perdido','Cerrado']);
  const due=c=>(c.next_follow_up||'').slice(0,10);
  const today=()=>tucumanToday();
@@ -1396,29 +1403,30 @@ const followAgenda=(()=>{
  function refresh(){
   if(!profile?.active||!['admin','seller'].includes(profile.role)||!user)return;
   ownerOptions();$('caMonth').value=month;$('caOverdue').setAttribute('aria-pressed',String(overdue));$('caOverdue').textContent=overdue?'Volver al día':'Ver vencidos';
-  const all=scoped(clients,profile.role,user.id,owner),days=new Map(),now=today();
-  const past=all.filter(c=>due(c)<now&&followState(c).code!=='green').sort((a,b)=>due(a).localeCompare(due(b))||a.name.localeCompare(b.name,'es'));
+  const authorized=scoped(clients,profile.role,user.id,owner),all=priorityOnly?authorized.filter(priority):authorized,days=new Map(),now=today();
+  $('caPriorityOnly').setAttribute('aria-pressed',String(priorityOnly));$('caPriorityOnly').textContent=priorityOnly?'★ Mostrar todos':'★ Solo prioritarios';
+  const past=all.filter(c=>due(c)<now&&followState(c).code!=='green').sort((a,b)=>priorityFirst(a,b)||due(a).localeCompare(due(b))||String(a.name||'').localeCompare(String(b.name||''),'es'));
   for(const c of all){const k=due(c);if(!days.has(k))days.set(k,[]);days.get(k).push(c)}
   const monthCount=all.filter(c=>due(c).startsWith(month+'-')).length;
-  $('caStats').innerHTML='<span><strong>'+monthCount+'</strong> programados este mes</span><span><strong>'+((days.get(now)||[]).length)+'</strong> para hoy</span><span><strong>'+past.length+'</strong> vencidos</span>';
+  $('caStats').innerHTML='<span><strong>'+monthCount+'</strong> programados este mes</span><span><strong>'+((days.get(now)||[]).length)+'</strong> para hoy</span><span><strong>'+past.length+'</strong> vencidos</span><span style="background:#fff0cd;color:#734c00"><strong>★ '+authorized.filter(c=>priority(c)&&due(c).startsWith(month+'-')).length+'</strong> prioritarios del mes</span>';
   const grid=$('caGrid');grid.replaceChildren();
   ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(label=>{const el=document.createElement('b');el.textContent=label;grid.append(el)});
   const [y,m]=month.split('-').map(Number),offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,count=new Date(Date.UTC(y,m,0)).getUTCDate();
   for(let i=0;i<offset;i++)grid.append(document.createElement('span'));
   for(let n=1;n<=count;n++){
-   const date=month+'-'+String(n).padStart(2,'0'),num=(days.get(date)||[]).length,b=document.createElement('button');
+   const date=month+'-'+String(n).padStart(2,'0'),dayRows=days.get(date)||[],num=dayRows.length,hot=dayRows.filter(priority).length,b=document.createElement('button');
    b.type='button';b.className=(date===day&&!overdue?'ca-selected ':'')+(date===now?'ca-today':'');b.textContent=String(n);
-   b.setAttribute('aria-label',dayFmt(date)+': '+num+' seguimientos');b.setAttribute('aria-pressed',String(date===day&&!overdue));
-   if(num){const count=document.createElement('small');count.textContent=num+' lead'+(num===1?'':'s');b.append(count)}
+   b.setAttribute('aria-label',dayFmt(date)+': '+num+' seguimientos, '+hot+' prioritarios');b.setAttribute('aria-pressed',String(date===day&&!overdue));
+   if(num){const count=document.createElement('small');count.textContent=num+' lead'+(num===1?'':'s');b.append(count)}if(hot){const mark=document.createElement('small');mark.className='ca-star';mark.textContent='★ '+hot;b.append(mark)}
    b.onclick=()=>{day=date;overdue=false;refresh()};grid.append(b)
   }
   $('caTitle').textContent=overdue?'Seguimientos vencidos':dayFmt(day);
   const list=$('caList');list.replaceChildren();
-  const rows=overdue?past:(days.get(day)||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
+  const rows=overdue?past:(days.get(day)||[]).slice().sort((a,b)=>priorityFirst(a,b)||String(a.name||'').localeCompare(String(b.name||''),'es'));
   if(!rows.length){const p=document.createElement('p');p.className='muted';p.textContent=overdue?'No hay seguimientos vencidos.':'No hay seguimientos programados para este día.';list.append(p);return}
   rows.forEach(c=>{
-   const state=followState(c),card=document.createElement('article');card.className='ca-card ca-'+state.code;
-   const h=document.createElement('strong');h.textContent=c.name||'Cliente sin nombre';
+   const state=followState(c),card=document.createElement('article');card.className='ca-card ca-'+state.code+(priority(c)?' ca-priority':'');
+   const h=document.createElement('strong');h.textContent=c.name||'Cliente sin nombre';if(priority(c)){const badge=document.createElement('span');badge.className='ca-priority-tag';badge.textContent='★ Prioritario';h.append(badge)}
    const info=document.createElement('div');info.className='small';info.textContent=[overdue?dayFmt(due(c)):'',c.stage,ownerName(c),state.text].filter(Boolean).join(' · ');
    const b=document.createElement('button');b.type='button';b.textContent='Abrir seguimiento';
    b.onclick=()=>{if(scoped(clients,profile.role,user.id,owner).some(x=>x.id===c.id))openClientEditor(c.id)};
@@ -1431,7 +1439,7 @@ const followAgenda=(()=>{
  $('caToday').onclick=()=>{day=today();month=day.slice(0,7);overdue=false;refresh()};
  $('caMonth').onchange=()=>{if(/^\d{4}-\d{2}$/.test($('caMonth').value)){month=$('caMonth').value;day=month+'-01';overdue=false;refresh()}};
  $('caOwner').onchange=()=>{owner=$('caOwner').value;refresh()};
- $('caOverdue').onclick=()=>{overdue=!overdue;refresh()};
+ $('caOverdue').onclick=()=>{overdue=!overdue;refresh()};$('caPriorityOnly').onclick=()=>{priorityOnly=!priorityOnly;refresh()};
  return {open,refreshIfOpen(){if(initialized&&visible())refresh()},scoped};
 })();
 </script>
